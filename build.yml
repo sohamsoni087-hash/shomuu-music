@@ -1,0 +1,23 @@
+name: Build SHOM MUSIC
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, target: apk, platform: android, out: build/app/outputs/flutter-apk/app-release.apk}
+          - {os: windows-latest, target: windows, platform: windows, out: build/windows/x64/runner/Release}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: 3.24.5}
+      - run: flutter create . --project-name shom_music --org com.shom --platforms=${{ matrix.platform }}
+      - if: matrix.platform == 'android'
+        run: rm -rf test && python3 tool/android_setup.py
+      - run: flutter build ${{ matrix.target }} --release
+      - uses: actions/upload-artifact@v4
+        with: {name: "shom-music-${{ matrix.platform }}", path: "${{ matrix.out }}"}
